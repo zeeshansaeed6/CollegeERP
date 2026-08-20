@@ -11,7 +11,7 @@ export default function Login() {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
-  const [captcha, setCaptcha] = useState({ question: '', answer: '' });
+  const [captcha, setCaptcha] = useState({ question: '', captcha_token: '' });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -25,26 +25,27 @@ export default function Login() {
   const fetchCaptcha = async () => {
     try {
       const res = await api.get('/auth/captcha');
-      setCaptcha(res.data);
+      setCaptcha({
+        question: res.data.question,
+        captcha_token: res.data.captcha_token || res.data.answer
+      });
     } catch {
       // Fallback captcha
       const a = Math.floor(Math.random() * 10) + 1;
       const b = Math.floor(Math.random() * 10) + 1;
-      setCaptcha({ question: `${a} + ${b} = ?`, answer: String(a + b) });
+      setCaptcha({ question: `${a} + ${b} = ?`, captcha_token: String(a + b) });
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (captchaInput !== captcha.answer) {
-      toast.error('❌ Incorrect math challenge answer!');
-      fetchCaptcha();
-      setCaptchaInput('');
+    if (!captchaInput.trim()) {
+      toast.error('Please solve the math challenge');
       return;
     }
     setLoading(true);
     try {
-      const userData = await login(userId, password, captchaInput, captcha.answer);
+      const userData = await login(userId, password, captchaInput, captcha.captcha_token);
       toast.success(`Welcome back, ${userData.name}!`);
       const routes = { admin: '/admin', teacher: '/teacher', parent: '/parent', student: '/student' };
       navigate(routes[userData.role] || '/student');
@@ -56,6 +57,7 @@ export default function Login() {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="login-page">

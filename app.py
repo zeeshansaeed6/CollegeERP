@@ -1966,7 +1966,11 @@ def view_document(filename):
 from flask_cors import CORS
 from api_routes import api
 app.register_blueprint(api)
-CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
+
+# Allowed CORS origins for Vite React frontend and local dev
+allowed_origins_env = os.environ.get('CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:5000,http://localhost:5000')
+allowed_origins = [orig.strip() for orig in allowed_origins_env.split(',') if orig.strip()]
+CORS(app, resources={r"/api/*": {"origins": allowed_origins}}, supports_credentials=True)
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=5000)

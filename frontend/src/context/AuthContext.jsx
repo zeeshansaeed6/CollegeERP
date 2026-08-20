@@ -16,12 +16,12 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
-  const login = async (userId, password, captchaAnswer, captchaExpected) => {
+  const login = async (userId, password, captchaAnswer, captchaToken) => {
     const res = await api.post('/auth/login', {
       user_id: userId,
       password,
       captcha_answer: captchaAnswer,
-      captcha_expected: captchaExpected,
+      captcha_token: captchaToken,
     });
     const { token, user: userData } = res.data;
     localStorage.setItem('token', token);

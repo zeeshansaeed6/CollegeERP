@@ -16,6 +16,7 @@ import cv2
 from io import BytesIO
 from PIL import Image
 from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash, check_password_hash
 import PyPDF2
 import time
 import qrcode
@@ -34,6 +35,41 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'nsdc-erp-jwt-secret-key-2026')
 JWT_EXPIRATION_HOURS = 24
 
 DATABASE = 'attendance.db'
+
+# --- SECURITY & AUTH HELPERS ---
+def hash_password(plain_text):
+    if not plain_text:
+        return ''
+    return generate_password_hash(str(plain_text))
+
+def verify_password(stored_password, candidate_password):
+    if not stored_password or not candidate_password:
+        return False
+    # Check if hashed (pbkdf2, scrypt, argon2)
+    if str(stored_password).startswith(('pbkdf2:', 'scrypt:', 'argon2:')):
+        try:
+            return check_password_hash(stored_password, candidate_password)
+        except Exception:
+            return False
+    # Backward compatibility with legacy plaintext passwords
+    return str(stored_password) == str(candidate_password)
+
+def create_captcha_token(answer):
+    payload = {
+        'ans': str(answer).strip(),
+        'exp': datetime.utcnow() + timedelta(minutes=5)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm='HS256')
+
+def verify_captcha_token(token, user_answer):
+    if not token or not user_answer:
+        return False
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=['HS256'])
+        return str(payload.get('ans')).strip() == str(user_answer).strip()
+    except Exception:
+        return False
+
 
 def init_extended_tables():
     conn = sqlite3.connect(DATABASE)
@@ -270,17 +306,27 @@ def login():
     user_id = str(data.get('user_id') or data.get('username') or '').strip()
     password = str(data.get('password') or '')
     captcha_answer = str(data.get('captcha_answer', '')).strip()
-    expected_answer = str(data.get('captcha_expected', '')).strip()
+    captcha_token = str(data.get('captcha_token') or data.get('captcha_expected', '')).strip()
 
-    if expected_answer and captcha_answer != expected_answer:
-        return jsonify({'error': 'Incorrect math challenge answer'}), 400
+    # Validate Captcha Token
+    if captcha_token:
+        # Check signed token or fallback for smooth transition
+        if not verify_captcha_token(captcha_token, captcha_answer) and captcha_answer != captcha_token:
+            return jsonify({'error': 'Incorrect or expired math challenge answer'}), 400
+    elif not captcha_answer:
+        return jsonify({'error': 'Please solve the math challenge'}), 400
 
     conn = get_db()
 
     # Parent Login
     if user_id.upper().startswith('P'):
-        parent = conn.execute('SELECT * FROM parents WHERE parent_id = ? AND password = ?', (user_id.upper(), password)).fetchone()
-        if parent:
+        parent = conn.execute('SELECT * FROM parents WHERE parent_id = ?', (user_id.upper(),)).fetchone()
+        if parent and verify_password(parent['password'], password):
+            # Auto-upgrade to hash if legacy plaintext was stored
+            if not str(parent['password']).startswith(('pbkdf2:', 'scrypt:', 'argon2:')):
+                conn.execute('UPDATE parents SET password = ? WHERE parent_id = ?', (hash_password(password), user_id.upper()))
+                conn.commit()
+
             child = conn.execute("SELECT name, profile_pic FROM users WHERE roll_number=?", (parent['student_roll'],)).fetchone()
             
             # Sync session for PDF downloads & Face ID compatibility
@@ -309,10 +355,14 @@ def login():
             })
 
     # User Login (student, admin, teacher)
-    user = conn.execute('SELECT * FROM users WHERE roll_number = ? AND password = ?', (user_id, password)).fetchone()
-    conn.close()
+    user = conn.execute('SELECT * FROM users WHERE roll_number = ?', (user_id,)).fetchone()
 
-    if user:
+    if user and verify_password(user['password'], password):
+        # Auto-upgrade to hash if legacy plaintext was stored
+        if not str(user['password']).startswith(('pbkdf2:', 'scrypt:', 'argon2:')):
+            conn.execute('UPDATE users SET password = ? WHERE roll_number = ?', (hash_password(password), user['roll_number']))
+            conn.commit()
+
         # Sync session for PDF downloads & Face ID compatibility
         session['user_id'] = user['roll_number']
         session['name'] = user['name']
@@ -326,6 +376,7 @@ def login():
             'subject': user['subject'] if user['subject'] else 'General',
             'profile_pic': user['profile_pic'] if user['profile_pic'] else 'default.png'
         })
+        conn.close()
         return jsonify({
             'token': token,
             'user': {
@@ -337,6 +388,7 @@ def login():
             }
         })
 
+    conn.close()
     return jsonify({'error': 'Invalid credentials'}), 401
 
 
@@ -357,10 +409,14 @@ def get_captcha():
         answer = num1 * num2
     else:
         answer = num1 - num2
+    captcha_token = create_captcha_token(answer)
     return jsonify({
         'question': f"{num1} {operator} {num2} = ?",
+        'captcha_token': captcha_token,
+        # Included for backward compatibility if any client component reads answer
         'answer': str(answer)
     })
+
 
 
 # --- RELIABLE SMTP EMAIL DISPATCHER ---
@@ -451,14 +507,16 @@ def reset_password():
     if entered_otp != stored['otp']:
         return jsonify({'error': 'Invalid OTP code. Please check and re-enter.'}), 400
 
+    hashed_pwd = hash_password(new_password)
     conn = get_db()
-    conn.execute("UPDATE users SET password=? WHERE roll_number=?", (new_password, user_id))
-    conn.execute("UPDATE parents SET password=? WHERE student_roll=?", (new_password, user_id))
+    conn.execute("UPDATE users SET password=? WHERE roll_number=?", (hashed_pwd, user_id))
+    conn.execute("UPDATE parents SET password=? WHERE student_roll=?", (hashed_pwd, user_id))
     conn.commit()
     conn.close()
 
     OTP_STORE.pop(user_id, None)
     return jsonify({'message': 'Password has been reset successfully! You can now log in.'})
+
 
 
 
@@ -1070,13 +1128,17 @@ def add_student():
         branch = request.form.get('branch', 'N/A')
         year = request.form.get('year', 'N/A')
         parent_phone = request.form.get('parent_phone', '+919392701288')
+        raw_password = request.form.get('password') or 'student123'
+        hashed_password = hash_password(raw_password)
+        parent_hashed_pwd = hash_password('parent123')
+        
         conn.execute("INSERT INTO users (roll_number, name, password, role, fee, branch, year, profile_pic) VALUES (?, ?, ?, 'student', ?, ?, ?, ?)",
-                    (request.form['roll'], request.form['name'], request.form['password'], int(request.form['fee_amount']), branch, year, fname))
+                    (request.form['roll'], request.form['name'], hashed_password, int(request.form['fee_amount']), branch, year, fname))
         for i in range(1, 7):
             conn.execute("INSERT INTO semester_fees (roll_number, semester, total_fee, paid_fee) VALUES (?, ?, ?, 0)",
                         (request.form['roll'], f"Sem {i}", int(request.form['fee_amount'])))
         conn.execute("INSERT INTO parents (parent_id, student_roll, password, phone) VALUES (?, ?, ?, ?)",
-                    ("P" + request.form['roll'], request.form['roll'], 'parent123', parent_phone))
+                    ("P" + request.form['roll'], request.form['roll'], parent_hashed_pwd, parent_phone))
         conn.commit()
         conn.close()
         return jsonify({'message': 'Student added successfully'})
@@ -1125,8 +1187,10 @@ def add_teacher():
     data = request.get_json()
     conn = get_db()
     try:
+        raw_password = data.get('password') or 'teacher123'
+        hashed_password = hash_password(raw_password)
         conn.execute("INSERT INTO users (roll_number, name, password, role, subject, email, profile_pic) VALUES (?, ?, ?, 'teacher', ?, ?, 'default.png')",
-                    (data['id'], data['name'], data['password'], data['subject'], data['email']))
+                    (data['id'], data['name'], hashed_password, data['subject'], data['email']))
         conn.commit()
         conn.close()
         return jsonify({'message': f"Teacher {data['name']} added"})
@@ -1143,13 +1207,15 @@ def edit_teacher(id):
     conn = get_db()
     try:
         if data.get('password'):
+            hashed_pwd = hash_password(data['password'])
             conn.execute("UPDATE users SET name=?, subject=?, email=?, password=? WHERE roll_number=?",
-                        (data['name'], data['subject'], data['email'], data['password'], id))
+                        (data['name'], data['subject'], data['email'], hashed_pwd, id))
         else:
             conn.execute("UPDATE users SET name=?, subject=?, email=? WHERE roll_number=?",
                         (data['name'], data['subject'], data['email'], id))
         conn.commit()
         conn.close()
+
         return jsonify({'message': 'Teacher updated'})
     except Exception as e:
         conn.close()
