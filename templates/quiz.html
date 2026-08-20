@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Proctored Quiz | NSDC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }
+        
+        /* Updated to a two-column layout to match your design */
+        .page-wrapper { display: flex; gap: 30px; max-width: 1100px; margin: 0 auto; align-items: flex-start; flex-wrap: wrap; }
+        
+        .quiz-container { flex: 2; min-width: 600px; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        
+        /* Updated Proctor Sidebar */
+        .proctor-panel { flex: 1; min-width: 300px; background: #1e293b; color: white; padding: 25px; border-radius: 12px; text-align: center; position: sticky; top: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .proctor-header { margin: 0 0 20px 0; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+        
+        .cam-feed { width: 100%; max-height: 220px; background: #000; border-radius: 8px; object-fit: cover; border: 2px solid #10b981; transition: border-color 0.3s; }
+        
+        /* The exact System Normal pill badge you wanted */
+        .status-badge { display: inline-block; padding: 8px 20px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; margin-top: 20px; color: white; background-color: #10b981; transition: background-color 0.3s; }
+        .status-badge.danger { background-color: #ef4444; }
+
+        .question-card { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
+        .option-label { display: block; padding: 12px 15px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 10px; cursor: pointer; transition: 0.2s; }
+        .option-label:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .btn { background: #4f46e5; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; font-size: 1rem; margin-top: 20px; }
+        .btn:hover { background: #4338ca; }
+    </style>
+</head>
+<body>
+
+<div class="page-wrapper">
+    
+    <!-- LEFT SIDE: Quiz Content -->
+    <div class="quiz-container">
+        <h2 style="margin-top: 0;">{{ subject }} Assessment</h2>
+        <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 30px;">Answer all questions. Do not switch tabs. AI is watching.</p>
+        
+        <form action="{{ url_for('submit_quiz') }}" method="POST">
+            <input type="hidden" name="subject" value="{{ subject }}">
+            
+            {% for q in questions %}
+            <div class="question-card">
+                <h4 style="margin-top: 0;">Q{{ loop.index }}: {{ q['question'] }}</h4>
+                <label class="option-label">
+                    <input type="radio" name="q{{ q['id'] }}" value="A" required> {{ q['option_a'] }}
+                </label>
+                <label class="option-label">
+                    <input type="radio" name="q{{ q['id'] }}" value="B" required> {{ q['option_b'] }}
+                </label>
+                <label class="option-label">
+                    <input type="radio" name="q{{ q['id'] }}" value="C" required> {{ q['option_c'] }}
+                </label>
+            </div>
+            {% endfor %}
+            
+            <button type="submit" class="btn"><i class="fas fa-paper-plane"></i> Submit Final Answers</button>
+        </form>
+    </div>
+
+    <!-- RIGHT SIDE: AI Proctor Panel -->
+    <div class="proctor-panel">
+        <h3 class="proctor-header">
+            <i class="fas fa-shield-alt" style="color: #60a5fa;"></i> AI Proctor Active
+        </h3>
+        
+        <video id="webcam" class="cam-feed" autoplay muted playsinline></video>
+        <!-- Hidden canvas to snap photos -->
+        <canvas id="snap-canvas" style="display: none;"></canvas>
+        
+        <!-- The Dynamic System Badge -->
+        <div>
+            <div id="proctor-badge" class="status-badge">System Normal</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('snap-canvas');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('proctor-badge');
+
+    // 1. Request Webcam Access
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            video.srcObject = stream;
+        })
+        .catch(err => {
+            alert("Webcam access is required to take this exam!");
+        });
+
+    // 2. Snap a photo every 5 seconds and send to AI Backend
+    setInterval(() => {
+        if(video.videoWidth > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            
+            fetch("{{ url_for('proctor_frame') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'flagged') {
+                    // Triggers the Red Alert State
+                    statusBadge.innerText = data.reason;
+                    statusBadge.classList.add('danger');
+                    video.style.borderColor = '#ef4444';
+                    
+                    // Resets back to Green Normal State after 4 seconds
+                    setTimeout(() => { 
+                        video.style.borderColor = '#10b981'; 
+                        statusBadge.innerText = 'System Normal';
+                        statusBadge.classList.remove('danger');
+                    }, 4000);
+                }
+            })
+            .catch(err => console.log(err));
+        }
+    }, 5000);
+</script>
+
+</body>
+</html>

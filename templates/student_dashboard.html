@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Portal | NSDC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- VARIABLES --- */
+        :root { 
+            --primary: #4f46e5; 
+            --primary-dark: #4338ca; 
+            --bg-body: #f3f4f6; 
+            --surface: #ffffff; 
+            --text-main: #1f2937; 
+            --text-muted: #6b7280; 
+            --border: #e5e7eb; 
+            --radius-lg: 20px; 
+            --radius-md: 12px; 
+            --shadow: 0 10px 40px -10px rgba(0,0,0,0.08); 
+            --sidebar-width: 280px; 
+            
+            /* Gamification Colors */
+            --gold: #f59e0b;
+            --silver: #94a3b8;
+            --bronze: #b45309;
+        }
+
+        /* --- DARK MODE VARIABLES --- */
+        [data-theme="dark"] {
+            --bg-body: #0f172a;
+            --surface: #1e293b;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #334155;
+            --shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+        }
+
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-body); color: var(--text-main); margin: 0; display: flex; height: 100vh; overflow: hidden; transition: background-color 0.3s, color 0.3s; }
+        
+        /* SIDEBAR */
+        .sidebar { width: var(--sidebar-width); background: #111827; color: white; display: flex; flex-direction: column; padding: 30px 20px; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 15px; margin-bottom: 50px; padding: 0 10px; }
+        .brand span { font-weight: 700; font-size: 1.2rem; }
+        
+        .nav-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; flex: 1; overflow-y: auto; }
+        .nav-link { display: flex; align-items: center; gap: 15px; padding: 16px 20px; border-radius: var(--radius-md); color: #9ca3af; text-decoration: none; font-weight: 500; transition: all 0.3s ease; cursor: pointer; }
+        .nav-link:hover { background: rgba(255, 255, 255, 0.05); color: white; transform: translateX(5px); }
+        .nav-link.active { background: var(--primary); color: white; box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4); }
+        
+        /* MAIN CONTENT */
+        .main { flex: 1; padding: 40px; overflow-y: auto; scroll-behavior: smooth; position: relative; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .welcome h1 { font-size: 1.8rem; font-weight: 700; color: var(--text-main); margin: 0; }
+        
+        .header-right { display: flex; gap: 15px; align-items: center; }
+        .user-profile { display: flex; align-items: center; gap: 15px; background: var(--surface); padding: 10px 20px; border-radius: 50px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .header-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        
+        /* Theme Toggle */
+        .theme-btn { width: 45px; height: 45px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; transition: 0.3s; }
+        .theme-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* CARDS & UI */
+        .card { background: var(--surface); border-radius: var(--radius-lg); padding: 30px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: transform 0.3s ease; margin-bottom: 30px; }
+        .card:hover { transform: translateY(-5px); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        .card-header h3 { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--text-main); }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-bottom: 30px; }
+        .stat-card { background: var(--surface); padding: 25px; border-radius: var(--radius-lg); box-shadow: var(--shadow); display: flex; align-items: center; gap: 25px; border: 1px solid var(--border); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; }
+        
+        .grid-dashboard { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin-top: -10px; }
+        th { text-align: left; padding: 15px 20px; color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; }
+        td { background: var(--surface); padding: 20px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--text-main); }
+        tr td:first-child { border-left: 1px solid var(--border); border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+        tr td:last-child { border-right: 1px solid var(--border); border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+        
+        .btn { padding: 12px 25px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; text-decoration: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4); }
+        
+        input, select, textarea { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-body); color: var(--text-main); font-family: inherit; font-size: 0.95rem; box-sizing: border-box; margin-bottom: 15px; }
+        
+        .section-view { display: none; animation: fadeIn 0.4s ease forwards; }
+        .section-view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .badge { padding: 6px 14px; border-radius: 30px; font-size: 0.8rem; font-weight: 700; }
+        .badge-success { background: #d1fae5; color: #065f46; } 
+        .badge-danger { background: #fee2e2; color: #991b1b; } 
+        .badge-warning { background: #fef3c7; color: #92400e; } 
+        .badge-primary { background: #e0e7ff; color: #3730a3; }
+
+        /* CHATBOT BUTTON */
+        .chat-btn { position: fixed; bottom: 40px; right: 40px; width: 65px; height: 65px; background: var(--primary); color: white; border-radius: 50%; border: none; box-shadow: 0 10px 30px rgba(79, 70, 229, 0.4); font-size: 24px; cursor: pointer; transition: 0.3s; z-index: 999; }
+        .chat-btn:hover { transform: scale(1.1); }
+        
+        /* GAMIFICATION STYLES */
+        .xp-bar-bg { width: 100%; background: rgba(255,255,255,0.2); height: 12px; border-radius: 20px; overflow: hidden; margin-top: 10px; }
+        .xp-bar-fill { height: 100%; background: #fbbf24; border-radius: 20px; transition: width 1s ease-in-out; }
+        .rank-circle { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; }
+        .rank-1 { background: var(--gold); color: white; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4); }
+        .rank-2 { background: var(--silver); color: white; }
+        .rank-3 { background: var(--bronze); color: white; }
+        .rank-other { background: var(--border); color: var(--text-muted); }
+
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="brand"><span style="font-size: 24px;">🎓</span><span>NSDC Student</span></div>
+        <ul class="nav-menu">
+            <li onclick="showSection('dashboard', this)" class="nav-link active"><i class="fas fa-th-large"></i> Dashboard</li>
+            <li onclick="showSection('events', this)" class="nav-link"><i class="fas fa-calendar-alt"></i> Events</li>
+            <li onclick="showSection('academics', this)" class="nav-link"><i class="fas fa-graduation-cap"></i> Academics</li>
+            <li onclick="showSection('placements', this)" class="nav-link"><i class="fas fa-briefcase"></i> Placements</li>
+            <li onclick="showSection('fees', this)" class="nav-link"><i class="fas fa-wallet"></i> Fee Payment</li>
+            <li onclick="showSection('store', this)" class="nav-link"><i class="fas fa-shopping-cart"></i> XP Store</li>
+            <li onclick="showSection('profile', this)" class="nav-link"><i class="fas fa-user-circle"></i> My Profile</li>
+        </ul>
+        <div style="margin-top: auto; padding-top: 20px;"><a href="{{ url_for('logout') }}" class="nav-link" style="color: #ef4444; background: rgba(239, 68, 68, 0.1);"><i class="fas fa-sign-out-alt"></i> Logout</a></div>
+    </nav>
+
+    <main class="main">
+        <div class="header">
+            <div class="welcome"><h1>Hi, {{ name.split()[0] }} 👋</h1><p style="color: var(--text-muted);">Here is what's happening today.</p></div>
+            <div class="header-right">
+                <button class="theme-btn" onclick="toggleTheme()" title="Toggle Dark Mode">
+                    <i id="themeIcon" class="fas fa-moon"></i>
+                </button>
+                <div class="user-profile">
+                    {% if user.profile_pic %}
+                        <img src="{{ url_for('static', filename='profiles/' + user.profile_pic) }}?t={{ cache_id }}" class="header-avatar" style="object-fit: cover;">
+                    {% else %}
+                        <img src="https://ui-avatars.com/api/?name={{ name }}&background=random&color=fff&size=128&bold=true" class="header-avatar">
+                    {% endif %}
+                    <div><div style="font-weight: 700; font-size: 0.95rem;">{{ name }}</div><div style="font-size: 0.8rem; color: var(--text-muted);">Roll: {{ roll }}</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="section-view active">
+            {% set ai_icon = 'fas fa-check-circle' if ai_status == 'Good Standing' else 'fas fa-exclamation-triangle' %}
+            {% set ai_msg = 'Your attendance is excellent! You are on track for exams.' if ai_status == 'Good Standing' else 'Attendance is low. You are at risk of detention.' %}
+            <div class="card" style="background: linear-gradient(120deg, var(--surface) 0%, rgba(79, 70, 229, 0.05) 100%); border-left: 5px solid var(--{{ ai_color }}); display: flex; align-items: center; gap: 20px; padding: 25px;">
+                <div style="width: 50px; height: 50px; background: var(--{{ ai_color }}); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"><i class="{{ ai_icon }}"></i></div>
+                <div><h4 style="margin: 0 0 5px; color: var(--text-main); font-size: 1.1rem;">AI Analysis: <span class="badge badge-{{ ai_color }}">{{ ai_status }}</span></h4><p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">{{ ai_msg }}</p></div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-card"><div class="stat-icon" style="background: #ecfdf5; color: #059669;"><i class="fas fa-user-check"></i></div><div><div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Attendance</div><div style="font-size:2rem; font-weight:800; color:var(--text-main);">{{ attendance }}<small style="font-size:1rem; color:var(--text-muted);">%</small></div></div></div>
+                <div class="stat-card"><div class="stat-icon" style="background: #fff7ed; color: #ea580c;"><i class="fas fa-wallet"></i></div><div><div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Pending Fee</div><div style="font-size:2rem; font-weight:800; color:#ea580c;">₹{{ fee }}</div></div></div>
+                <div class="stat-card"><div class="stat-icon" style="background: #eff6ff; color: #2563eb;"><i class="fas fa-trophy"></i></div><div><div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Avg Score</div><div style="font-size:2rem; font-weight:800; color:var(--text-main);">{{ avg_score }}<small style="font-size:1rem; color:var(--text-muted);">%</small></div></div></div>
+            </div>
+
+            <div class="grid-dashboard">
+                <div>
+                    <div class="card" style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); color: white; border: none; overflow: hidden; position: relative;">
+                        <i class="fas fa-gamepad" style="position: absolute; right: -20px; bottom: -20px; font-size: 140px; opacity: 0.1;"></i>
+                        <div style="position: relative; z-index: 2;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">
+                                <div><h2 style="margin: 0; font-size: 2.2rem; font-weight: 800;">Level {{ user.level }}</h2><p style="margin: 0; opacity: 0.9; font-weight: 500;">Scholar Rank</p></div>
+                                <div style="text-align: right;"><div style="font-size: 1.4rem; font-weight: 700;">{{ user.xp }} XP</div><small style="opacity: 0.8;">Total Earned</small></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600;"><span>Progress to Level {{ user.level + 1 }}</span><span>{{ xp_percentage }}%</span></div>
+                            <div class="xp-bar-bg"><div class="xp-bar-fill" style="width: {{ xp_percentage }}%;"></div></div>
+                            <div style="margin-top: 25px;">
+                                <a href="{{ url_for('student_quiz_select') }}" class="btn" style="background: white; color: var(--primary); font-weight: 700;">
+                                    <i class="fas fa-bolt" style="color: #f59e0b;"></i> Take Quiz (+50 XP)
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h3><i class="fas fa-bullhorn" style="color: var(--primary);"></i> Notice Board</h3></div>
+                        {% if notices %}{% for n in notices %}<div style="padding: 20px; background: var(--bg-body); border-radius: 12px; margin-bottom: 15px; border-left: 4px solid var(--primary);"><div style="display: flex; justify-content: space-between; margin-bottom: 5px;"><h4 style="margin: 0; color: var(--text-main);">{{ n['title'] }}</h4><span style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">{{ n['date_posted'] }}</span></div><p style="margin: 0; color: var(--text-muted);">{{ n['message'] }}</p></div>{% endfor %}{% else %}<p style="color: var(--text-muted); text-align: center;">No new notices.</p>{% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <div class="card-header"><h3>🏆 Class Leaderboard</h3></div>
+                        {% if leaderboard %}
+                        <table style="margin-top: 0;">
+                            {% for student in leaderboard %}
+                            <tr>
+                                <td style="border: none; padding: 12px 0;">
+                                    <div style="display: flex; align-items: center; gap: 12px;">
+                                        <div class="rank-circle {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% else %}rank-other{% endif %}">{{ loop.index }}</div>
+                                        <div style="font-weight: 600; font-size: 0.9rem;">{{ student['name'].split()[0] }} {% if student['name'] == name %}<span class="badge badge-primary" style="font-size: 0.7rem; margin-left: 5px;">You</span>{% endif %}</div>
+                                    </div>
+                                </td>
+                                <td style="border: none; padding: 12px 0; text-align: right;"><span style="font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">{{ student['xp'] }} XP</span></td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                        {% else %}
+                        <p style="color: var(--text-muted); text-align: center;">No data yet.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h3><i class="fas fa-paper-plane" style="color: #10b981;"></i> Apply Leave</h3></div>
+                        <form action="{{ url_for('apply_leave') }}" method="POST" enctype="multipart/form-data">
+                            <textarea name="reason" rows="2" placeholder="Reason for leave..." required></textarea>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                                <div><label style="font-size: 0.75rem; color: var(--text-muted);">From</label><input type="date" name="from_date" required></div>
+                                <div><label style="font-size: 0.75rem; color: var(--text-muted);">To</label><input type="date" name="to_date" required></div>
+                            </div>
+                            
+                            <div style="margin-bottom: 15px; padding: 15px; background: #ecfdf5; border-radius: 8px; border: 1px dashed #10b981;">
+                                <label style="font-size: 0.85rem; color: #065f46; font-weight: 700; display: block; margin-bottom: 5px;">
+                                    <i class="fas fa-robot"></i> AI Medical Auto-Approve (Optional)
+                                </label>
+                                <p style="font-size: 0.75rem; color: #047857; margin-top: 0; line-height: 1.4;">Upload an image of your doctor's prescription. Our AI OCR engine will read it and instantly auto-approve valid sick leaves!</p>
+                                <input type="file" name="medical_doc" accept="image/*" style="background: white; border-color: #a7f3d0; margin-bottom: 0; padding: 8px;">
+                            </div>
+
+                            <button class="btn btn-primary" style="width: 100%; justify-content: center;">Submit Leave Request</button>
+                        </form>
+                        
+                        {% if my_leaves %}
+                        <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+                            <h4 style="margin: 0 0 10px 0; font-size: 0.95rem; color: var(--text-main);">My Leave History</h4>
+                            <div style="max-height: 180px; overflow-y: auto;">
+                                {% for l in my_leaves %}
+                                <div style="background: var(--bg-body); padding: 12px; border-radius: 8px; margin-bottom: 8px; font-size: 0.85rem;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                        <strong>{{ l['from_date'] }} to {{ l['to_date'] }}</strong>
+                                        <span class="badge {% if l['status'] == 'Auto-Approved' or l['status'] == 'Approved' %}badge-success{% elif l['status'] == 'Pending' %}badge-warning{% else %}badge-danger{% endif %}">
+                                            {{ l['status'] }}
+                                        </span>
+                                    </div>
+                                    <div style="color: var(--text-muted);">{{ l['reason'] }}</div>
+                                    
+                                    {% if l['ai_analysis'] %}
+                                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 0.75rem; color: var(--primary);">
+                                        <i class="fas fa-microchip"></i> {{ l['ai_analysis'] }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-events" class="section-view">
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-calendar-check" style="color: #e11d48;"></i> Campus Events</h3></div>
+                {% if events %}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+                        {% for event in events %}
+                        <div style="border: 1px solid var(--border); border-radius: 12px; padding: 20px; background: var(--surface);">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                <h4 style="margin: 0; font-size: 1.1rem; color: var(--primary);">{{ event['title'] }}</h4>
+                                <span style="font-size: 0.75rem; background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 6px; font-weight: 600;">{{ event['date'] }}</span>
+                            </div>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0 0 15px 0; min-height: 40px;">{{ event['description'] }}</p>
+                            
+                            <div style="display: flex; gap: 15px; font-size: 0.85rem; color: var(--text-main); margin-bottom: 15px;">
+                                <span><i class="fas fa-clock" style="color: var(--text-muted);"></i> {{ event['time'] }}</span>
+                                <span><i class="fas fa-map-marker-alt" style="color: var(--text-muted);"></i> {{ event['venue'] }}</span>
+                            </div>
+                            
+                            <div style="border-top: 1px solid var(--border); padding-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 0.85rem; font-weight: 600; color: {% if event['available_seats'] < 10 %}#ef4444{% else %}#059669{% endif %};">
+                                    {{ event['available_seats'] }} Seats Left
+                                </span>
+                                
+                                {% if event['id'] in my_registrations %}
+                                    <button class="btn" style="background: #10b981; color: white; cursor: default; padding: 8px 16px; font-size: 0.85rem;" disabled>
+                                        <i class="fas fa-check-circle"></i> Registered
+                                    </button>
+                                {% elif event['available_seats'] > 0 %}
+                                    <a href="{{ url_for('register_event', event_id=event['id']) }}" class="btn" style="background: var(--primary); color: white; padding: 8px 16px; font-size: 0.85rem;">
+                                        Register (+30 XP)
+                                    </a>
+                                {% else %}
+                                    <button class="btn" style="background: #9ca3af; color: white; cursor: not-allowed; padding: 8px 16px; font-size: 0.85rem;" disabled>
+                                        House Full
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        <i class="fas fa-calendar-times" style="font-size: 3rem; margin-bottom: 15px; color: #cbd5e1;"></i>
+                        <p>No upcoming events scheduled at the moment.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="view-academics" class="section-view">
+            <div class="card" style="background: linear-gradient(135deg, #fff1f2 0%, #fff 100%); border-left: 5px solid #e11d48;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div><h3 style="margin: 0; color: #9f1239;">Final Exams Hall Ticket</h3><p style="margin: 5px 0 0; color: #be123c; font-size: 0.9rem;">Status: {% if fee == 0 and attendance >= 75 %}<span class="badge badge-success">Eligible</span>{% else %}<span class="badge badge-danger">Not Eligible</span>{% endif %}</p></div>
+                    <div>{% if fee == 0 and attendance >= 75 %}<a href="#" onclick="alert('Hall ticket generation coming soon!');" class="btn" style="background: #e11d48; color: white;"><i class="fas fa-file-download"></i> Download PDF</a>{% else %}<button class="btn" style="background: #fecdd3; color: #881337; cursor: not-allowed;" disabled><i class="fas fa-lock"></i> Locked</button>{% endif %}</div>
+                </div>
+                {% if fee > 0 or attendance < 75 %}<div style="margin-top: 15px; padding: 10px; background: #fff0f0; border-radius: 8px; font-size: 0.85rem; color: #ef4444;"><strong>Why is this locked?</strong><br>{% if fee > 0 %}• You have pending dues of ₹{{ fee }}.<br>{% endif %}{% if attendance < 75 %}• Your attendance ({{ attendance }}%) is below 75%.<br>{% endif %}</div>{% endif %}
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3>Academic Performance</h3></div>
+                <table><thead><tr><th>Subject</th><th>Credits</th><th>Score</th><th>Grade</th><th>Status</th></tr></thead><tbody>{% for mark in marks %}<tr><td style="font-weight: 600;">{{ mark['subject'] }} <br> <span style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">{{ mark['semester'] }}</span></td><td>4</td><td style="font-weight: 700;">{{ mark['score'] }}</td><td>{% if mark['score'] >= 90 %}O{% elif mark['score'] >= 80 %}A+{% else %}B{% endif %}</td><td>{% if mark['score'] >= 40 %}<span class="badge badge-success">Pass</span>{% else %}<span class="badge badge-danger">Fail</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+            </div>
+
+            <div class="grid-dashboard">
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-certificate" style="color: #f59e0b;"></i> Blockchain Certificates</h3></div>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <a href="{{ url_for('bonafide') }}" class="btn" style="background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; flex: 1; justify-content: center; padding: 15px;">
+                            <i class="fas fa-file-contract"></i> Bonafide (Secure)
+                        </a>
+                        <a href="#" class="btn" onclick="alert('Course completion certificate is only available after final semester.');" style="background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; flex: 1; justify-content: center; padding: 15px;">
+                            <i class="fas fa-graduation-cap"></i> Completion (Secure)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-placements" class="section-view">
+            <div class="card" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; border: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="margin: 0;"><i class="fas fa-rocket" style="color: #60a5fa;"></i> Campus Placements</h2>
+                        <p style="opacity: 0.8; margin-top: 5px; font-size: 0.95rem;">Apply for jobs and internships. Minimum 75% attendance required.</p>
+                    </div>
+                    <div style="text-align: right; background: rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 12px;">
+                        <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">Your Eligibility</div>
+                        {% if attendance >= 75 %}
+                            <div style="color: #34d399; font-weight: 800; font-size: 1.2rem;"><i class="fas fa-check-circle"></i> Eligible</div>
+                        {% else %}
+                            <div style="color: #f87171; font-weight: 800; font-size: 1.2rem;"><i class="fas fa-times-circle"></i> Blocked ({{ attendance }}%)</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+                {% if jobs %}
+                    {% for job in jobs %}
+                    <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                            <div>
+                                <h3 style="margin: 0; color: var(--primary);">{{ job['title'] }}</h3>
+                                <div style="font-weight: 600; color: var(--text-main); margin-top: 5px;"><i class="fas fa-building" style="color: var(--text-muted);"></i> {{ job['company'] }}</div>
+                            </div>
+                            <span style="background: #ecfdf5; color: #059669; padding: 5px 10px; border-radius: 8px; font-weight: 800; font-size: 0.9rem;">{{ job['package'] }}</span>
+                        </div>
+                        
+                        <p style="font-size: 0.9rem; color: var(--text-muted); flex: 1;">{{ job['description'] }}</p>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 15px; margin-top: 15px;">
+                            <div style="font-size: 0.8rem; color: #ef4444; font-weight: 600;"><i class="fas fa-hourglass-half"></i> Apply by: {{ job['deadline'] }}</div>
+                            
+                            {% if job['id'] in my_applications %}
+                                <button class="btn" style="background: #10b981; cursor: default;" disabled><i class="fas fa-check"></i> Applied</button>
+                            {% elif attendance < 75 %}
+                                <button class="btn" style="background: #e5e7eb; color: #9ca3af; cursor: not-allowed;" disabled title="Low Attendance"><i class="fas fa-lock"></i> Locked</button>
+                            {% else %}
+                                <a href="{{ url_for('apply_job', job_id=job['id']) }}" class="btn btn-primary" onclick="return confirm('Apply for {{ job.company }}?');">Apply Now</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted); background: white; border-radius: 20px; border: 1px dashed var(--border);">
+                        <i class="fas fa-briefcase" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 15px;"></i>
+                        <p>No jobs posted currently. Check back later!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="view-fees" class="section-view">
+            <div class="grid-dashboard">
+                <div class="card">
+                    <div class="card-header"><h3>Semester Fee Structure</h3></div>
+                    {% if sem_fees %}<table><thead><tr><th>Term</th><th>Total Fee</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>{% for sem in sem_fees %}{% set due = sem['total_fee'] - sem['paid_fee'] %}<tr><td>{{ sem['semester'] }}</td><td>₹{{ sem['total_fee'] }}</td><td style="color: #059669; font-weight: 600;">₹{{ sem['paid_fee'] }}</td><td style="color: {% if due > 0 %}#dc2626{% else %}#6b7280{% endif %}; font-weight: 700;">₹{{ due }}</td><td>{% if due == 0 %}<span class="badge badge-success">Paid</span>{% else %}<span class="badge badge-danger">Due</span>{% endif %}</td></tr>{% endfor %}</tbody></table>{% endif %}
+                </div>
+                <div class="card" style="background: #111827; color: white;">
+                    <h3 style="color: white; margin-top: 0;">Make a Payment</h3>
+                    {% if fee > 0 %}
+                    <form action="{{ url_for('checkout_fee') }}" method="POST" style="margin-top: 20px;">
+                        <label style="color: #9ca3af;">Select Semester</label><select name="semester" style="background: #1f2937; border-color: #374151; color: white;">{% for sem in sem_fees %}{% if (sem['total_fee'] - sem['paid_fee']) > 0 %}<option value="{{ sem['semester'] }}">{{ sem['semester'] }}</option>{% endif %}{% endfor %}</select>
+                        <label style="color: #9ca3af;">Amount (₹)</label><input type="number" name="amount" placeholder="Enter Amount" style="background: #1f2937; border-color: #374151; color: white;" required>
+                        <button class="btn" style="width: 100%; justify-content: center; background: #10b981; margin-top: 10px;">Pay Securely <i class="fas fa-lock"></i></button>
+                    </form>
+                    {% else %}<div style="text-align: center; padding: 40px 0;"><i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981; margin-bottom: 15px;"></i><p>No Pending Dues!</p></div>{% endif %}
+                </div>
+            </div>
+            <div class="card" style="margin-top: 30px;"><div class="card-header"><h3>Payment History</h3></div>{% if fee_history %}<table><thead><tr><th>Date</th><th>Transaction ID</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody>{% for txn in fee_history %}<tr><td>{{ txn['date_paid'] }}</td><td style="font-family: monospace;">{{ txn['transaction_id'] }}</td><td style="font-weight: 600;">₹{{ txn['amount'] }}</td><td><span class="badge badge-success">{{ txn['status'] }}</span></td><td><a href="{{ url_for('download_receipt', id=txn['id']) }}" class="btn" style="padding: 6px 12px; background: #e0e7ff; color: #4338ca; font-size: 0.85rem;"><i class="fas fa-download"></i> Receipt</a></td></tr>{% endfor %}</tbody></table>{% else %}<p style="text-align: center; color: var(--text-muted); padding: 20px;">No payment history found.</p>{% endif %}</div>
+        </div>
+
+        <div id="view-store" class="section-view">
+            <div class="card" style="background: linear-gradient(135deg, #111827 0%, #4b5563 100%); color: white; text-align: center; padding: 40px;">
+                <i class="fas fa-coins" style="font-size: 3rem; color: #fbbf24; margin-bottom: 10px;"></i>
+                <h2 style="margin: 0;">Balance: {{ user.xp }} XP</h2>
+                <p style="opacity: 0.8;">Spend your hard-earned points on college perks.</p>
+            </div>
+
+            <div class="grid-dashboard">
+                <div>
+                    <h3 style="margin-top: 0;">Available Rewards</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                        {% for key, item in store_items.items() %}
+                        <div class="card" style="margin-bottom: 0; text-align: center; border: 2px solid {% if user.xp >= item.cost %}#10b981{% else %}#e5e7eb{% endif %};">
+                            <div style="font-size: 1.5rem; color: var(--primary); margin-bottom: 10px;"><i class="{{ item.icon }}"></i></div>
+                            <h4 style="margin: 0; font-size: 1rem;">{{ item.name }}</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); min-height: 35px;">{{ item.desc }}</p>
+                            <div style="font-weight: 800; color: #f59e0b; margin: 10px 0;">{{ item.cost }} XP</div>
+                            
+                            {% if user.xp >= item.cost %}
+                                <a href="{{ url_for('redeem_item', item_key=key) }}" class="btn" style="width: 100%; justify-content: center; background: #10b981;">Buy Now</a>
+                            {% else %}
+                                <button class="btn" style="width: 100%; justify-content: center; background: #e5e7eb; color: #9ca3af; cursor: not-allowed;" disabled>Need more XP</button>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card">
+                        <div class="card-header"><h3><i class="fas fa-history"></i> Purchase History</h3></div>
+                        {% if my_redemptions %}
+                            <table style="margin-top: 0;">
+                                {% for r in my_redemptions %}
+                                <tr>
+                                    <td style="padding: 12px 0; border: none;">
+                                        <div style="font-weight: 600; font-size: 0.9rem;">{{ r['item_name'] }}</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ r['date_redeemed'] }}</div>
+                                    </td>
+                                    <td style="padding: 12px 0; border: none; text-align: right; color: #ef4444; font-weight: 600;">
+                                        -{{ r['cost'] }} XP
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </table>
+                        {% else %}
+                            <p style="text-align: center; color: var(--text-muted); padding: 20px;">No purchases yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-profile" class="section-view">
+            <div class="card" style="margin-bottom: 30px;">
+                <div class="card-header"><h3>Profile Settings</h3></div>
+                <form action="{{ url_for('update_profile') }}" method="POST" enctype="multipart/form-data">
+                    <div style="display: flex; gap: 40px; align-items: flex-start;">
+                        <div style="text-align: center;">
+                            {% if user.profile_pic %}
+                                <img src="{{ url_for('static', filename='profiles/' + user.profile_pic) }}?t={{ cache_id }}" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 5px solid #f3f4f6;">
+                            {% else %}
+                                <img src="https://ui-avatars.com/api/?name={{ name }}&background=random&color=fff&size=128&bold=true" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 5px solid #f3f4f6;">
+                            {% endif %}
+                            <div style="margin-top: 20px;"><label for="file-upload" class="btn" style="background: #e5e7eb; color: #374151; cursor: pointer;"><i class="fas fa-camera"></i> Change</label><input id="file-upload" type="file" name="profile_pic" style="display: none;"></div>
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;"><div><label>Full Name</label><input type="text" value="{{ name }}" disabled></div><div><label>Phone</label><input type="text" name="phone" value="{{ user['phone'] or '' }}"></div></div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <label>Branch</label>
+                                    <select name="branch" style="background: #f3f4f6;">
+                                        <option value="BCA" {% if user.branch == 'BCA' %}selected{% endif %}>BCA</option>
+                                        <option value="B.Sc" {% if user.branch == 'B.Sc' %}selected{% endif %}>B.Sc</option>
+                                        <option value="B.Com" {% if user.branch == 'B.Com' %}selected{% endif %}>B.Com</option>
+                                        <option value="BBA" {% if user.branch == 'BBA' %}selected{% endif %}>BBA</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label>Year</label>
+                                    <select name="year" style="background: #f3f4f6;">
+                                        <option value="1st Year" {% if user.year == '1st Year' %}selected{% endif %}>1st Year</option>
+                                        <option value="2nd Year" {% if user.year == '2nd Year' %}selected{% endif %}>2nd Year</option>
+                                        <option value="3rd Year" {% if user.year == '3rd Year' %}selected{% endif %}>3rd Year</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <label>Email Address</label><input type="email" name="email" value="{{ user['email'] or '' }}"><label>Address</label><textarea name="address" rows="3">{{ user['address'] or '' }}</textarea>
+                            <div style="margin-top: 25px; display: flex; gap: 15px;"><button class="btn btn-primary">Save Changes</button><a href="{{ url_for('download_id_card') }}" class="btn" style="background: #fff1f2; color: #e11d48; border: 1px solid #fda4af;"><i class="fas fa-id-badge"></i> Smart ID Card</a></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card">
+                <div class="card-header"><h3><i class="fas fa-folder-open" style="color: #6366f1;"></i> Digital Locker (Document Verification)</h3></div>
+                <form action="{{ url_for('upload_document') }}" method="POST" enctype="multipart/form-data" style="margin-bottom: 25px; padding-bottom: 25px; border-bottom: 1px solid #e5e7eb;">
+                    <div style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 15px; align-items: center;">
+                        <select name="doc_type" required><option value="10th Marksheet">10th Marksheet</option><option value="12th Marksheet">12th Marksheet</option><option value="Aadhar Card">Aadhar Card</option><option value="Bonafide">Bonafide</option></select>
+                        <input type="file" name="doc_file" required style="margin-bottom: 0;">
+                        <button class="btn btn-primary">Upload</button>
+                    </div>
+                </form>
+                <table>
+                    <thead><tr><th>Document</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for doc in my_docs %}
+                        <tr><td><strong>{{ doc['doc_type'] }}</strong></td><td>{{ doc['upload_date'] }}</td><td>{% if doc['status'] == 'Pending' %}<span class="badge badge-warning">Pending</span>{% elif doc['status'] == 'Verified' %}<span class="badge badge-success">Verified</span>{% else %}<span class="badge badge-danger">Rejected</span>{% endif %}</td><td><a href="{{ url_for('view_document', filename=doc['filename']) }}" target="_blank" class="btn" style="padding: 6px 12px; background: #e0e7ff; color: #4338ca;"><i class="fas fa-eye"></i> View</a></td></tr>
+                        {% else %}<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No documents uploaded yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <button class="chat-btn" onclick="toggleChat()"><i class="fas fa-comment-dots"></i></button>
+    <div id="chatWindow" style="position: fixed; bottom: 120px; right: 40px; width: 350px; height: 500px; background: white; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: none; flex-direction: column; overflow: hidden; z-index: 999;">
+        <div style="background: var(--primary); padding: 20px; color: white; font-weight: 600; display: flex; justify-content: space-between;"><span><i class="fas fa-robot"></i> Helpdesk AI</span><i class="fas fa-times" style="cursor: pointer;" onclick="toggleChat()"></i></div>
+        <div id="chatBody" style="flex: 1; padding: 20px; background: #f9fafb; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"><div style="background: white; padding: 10px 15px; border-radius: 15px 15px 15px 0; border: 1px solid #e5e7eb; align-self: flex-start; font-size: 0.9rem; max-width: 80%;">Hi {{ name }}! Ask me about attendance, fees, or exams.</div></div>
+        <div style="padding: 15px; background: white; border-top: 1px solid #e5e7eb; display: flex; gap: 10px;"><input type="text" id="chatInput" placeholder="Type..." style="margin: 0; border-radius: 50px;" onkeypress="handleEnter(event)"><button onclick="sendMessage()" style="width: 45px; height: 45px; border-radius: 50%; background: var(--primary); color: white; border: none; cursor: pointer;"><i class="fas fa-paper-plane"></i></button></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showSection(id, btn) { document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active')); document.getElementById('view-' + id).classList.add('active'); document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active')); btn.classList.add('active'); }
+        function toggleChat() { const chat = document.getElementById('chatWindow'); chat.style.display = chat.style.display === 'flex' ? 'none' : 'flex'; }
+        function handleEnter(e) { if(e.key==='Enter') sendMessage(); }
+        function sendMessage() { const inp = document.getElementById('chatInput'); const msg = inp.value.trim(); if(!msg) return; addMsg(msg, 'user'); inp.value = ''; fetch('/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: msg}) }).then(r=>r.json()).then(d=> addMsg(d.response, 'bot')); }
+        function addMsg(txt, type) { const div = document.createElement('div'); div.style.padding = '10px 15px'; div.style.maxWidth = '80%'; div.style.fontSize = '0.9rem'; if(type==='user') { div.style.background = 'var(--primary)'; div.style.color = 'white'; div.style.borderRadius = '15px 15px 0 15px'; div.style.alignSelf = 'flex-end'; } else { div.style.background = 'white'; div.style.border = '1px solid #e5e7eb'; div.style.borderRadius = '15px 15px 15px 0'; div.style.alignSelf = 'flex-start'; } div.innerText = txt; const body = document.getElementById('chatBody'); body.appendChild(div); body.scrollTop = body.scrollHeight; }
+        
+        // Dark Mode Logic
+        if(localStorage.getItem('theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeIcon').classList.replace('fa-moon', 'fa-sun');
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            if (current === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+                document.getElementById('themeIcon').classList.replace('fa-sun', 'fa-moon');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+                document.getElementById('themeIcon').classList.replace('fa-moon', 'fa-sun');
+            }
+        }
+
+        {% with messages = get_flashed_messages() %} {% if messages %} Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: "{{ messages[0] }}", showConfirmButton: false, timer: 3000, timerProgressBar: true }); {% endif %} {% endwith %}
+    </script>
+</body>
+</html>

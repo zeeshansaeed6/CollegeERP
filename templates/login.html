@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login | New Science Degree College</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-bootstrap-4/bootstrap-4.css" rel="stylesheet">
+    
+    <style>
+        :root { --primary: #1e293b; --accent: #4f46e5; --bg-body: #f1f5f9; --surface: #ffffff; --text-main: #0f172a; --text-muted: #64748b; --border: #e2e8f0; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--primary); margin: 0; height: 100vh; display: flex; overflow: hidden; }
+        .left-panel { flex: 1; display: flex; justify-content: center; align-items: center; background: #202446; position: relative; }
+        .college-logo-large { max-width: 80%; height: auto; animation: fadeIn 1s ease-in-out; }
+        .right-panel { flex: 1; background: var(--bg-body); display: flex; justify-content: center; align-items: center; position: relative; transition: background 0.3s ease; }
+        .login-card { background: var(--surface); padding: 40px; width: 380px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); text-align: center; }
+        
+        /* Math Captcha Styles */
+        .captcha-box { display: flex; align-items: center; gap: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+        .captcha-question { font-size: 1.2rem; font-weight: 700; color: #15803d; letter-spacing: 1px; flex: 1; text-align: center; font-family: monospace; }
+        
+        .form-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-main); font-size: 0.85rem; }
+        input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #f8fafc; box-sizing: border-box; }
+        input:focus { outline: none; border-color: var(--accent); background: white; }
+        
+        .btn { width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent) 0%, #4338ca 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        
+        .links { margin-top: 20px; font-size: 0.85rem; }
+        .links a { color: var(--accent); text-decoration: none; }
+        .parent-hint { margin-top: 20px; font-size: 0.8rem; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+        
+        /* New Verification Button Styles */
+        .verify-btn { display: inline-block; padding: 12px 20px; background: #f8fafc; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem; transition: 0.3s; width: 100%; box-sizing: border-box; margin-top: 5px; }
+        .verify-btn:hover { background: var(--accent); color: white; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" class="college-logo-large" alt="College Logo">
+    </div>
+
+    <div class="right-panel">
+        <div class="login-card">
+            <h2>NSDC Portal</h2>
+            <p style="color: #64748b; margin-bottom: 25px; font-size: 0.9rem;">Secure login for Students & Parents</p>
+
+            <form action="/login" method="POST">
+                <div class="form-group">
+                    <label>User ID / Roll No</label>
+                    <input type="text" name="user_id" placeholder="Ex: 123456" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" placeholder="••••••••" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Solve Math Challenge</label>
+                    <div class="captcha-box">
+                        <div class="captcha-question">{{ captcha_question }}</div>
+                        <input type="number" name="captcha" placeholder="Answer" required style="flex:1; text-align: center; font-weight: bold;">
+                    </div>
+                </div>
+                
+                <button class="btn">Sign In</button>
+            </form>
+            
+            <div class="links"><a href="/forgot_password">Forgot Password?</a></div>
+            <div class="parent-hint"><strong>Parent Login:</strong> Use 'P' + Roll No. <br>Default Password: <em>parent123</em></div>
+
+            <div style="margin-top: 25px; text-align: center; border-top: 1px solid var(--border); padding-top: 20px;">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Employer or University?</p>
+                <a href="{{ url_for('verify_certificate') }}" class="verify-btn">
+                    <i class="fas fa-shield-alt"></i> Verify a Student Certificate
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                Swal.fire({
+                    title: "Notice",
+                    text: "{{ messages[0] }}",
+                    icon: "{{ 'success' if 'Success' in messages[0] else 'error' }}",
+                    confirmButtonColor: '#4f46e5',
+                    timer: 3000
+                });
+            {% endif %}
+        {% endwith %}
+    </script>
+</body>
+</html>

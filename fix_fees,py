@@ -1,0 +1,22 @@
+import sqlite3
+
+# Connect to your database
+conn = sqlite3.connect('attendance.db')
+cursor = conn.cursor()
+
+try:
+    # Force update all fees from 60000 to 30000
+    cursor.execute("UPDATE semester_fees SET total_fee = 30000")
+    
+    # Recalculate 'fee' in users table if you are using it (optional cleanup)
+    cursor.execute("UPDATE users SET fee = 0") 
+    
+    conn.commit()
+    print("✅ Success! All fee structures updated to 30,000.")
+    print(f"Rows updated: {cursor.rowcount}")
+
+except Exception as e:
+    print(f"❌ Error: {e}")
+
+finally:
+    conn.close()

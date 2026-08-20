@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | NSDC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> 
+    <style>
+        :root { 
+            --primary: #0f172a; 
+            --secondary: #1e293b; 
+            --accent: #4f46e5; 
+            --accent-hover: #4338ca;
+            --bg-body: #f1f5f9; 
+            --surface: #ffffff; 
+            --border: #e2e8f0; 
+            --text-main: #1e293b; 
+            --text-muted: #64748b; 
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --gold: #f59e0b;
+            --silver: #94a3b8;
+            --bronze: #b45309;
+        }
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-body); margin: 0; display: flex; height: 100vh; overflow: hidden; color: var(--text-main); }
+        
+        /* SIDEBAR */
+        .sidebar { 
+            width: 260px; 
+            background: var(--primary); 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            padding: 25px; 
+            flex-shrink: 0; 
+            transition: all 0.3s; 
+            height: 100vh;          
+            overflow-y: auto;        
+            box-sizing: border-box;  
+        }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        .sidebar::-webkit-scrollbar-track { background: transparent; }
+
+        .logo { font-size: 1.5rem; font-weight: 700; margin-bottom: 30px; display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; flex-shrink: 0; }
+        .menu-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-bottom: 10px; font-weight: 700; margin-top: 20px; }
+        .menu-item { padding: 12px 16px; color: #cbd5e1; text-decoration: none; border-radius: 8px; margin-bottom: 4px; font-weight: 500; transition: 0.2s; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1px solid transparent; }
+        .menu-item:hover, .menu-item.active { background: var(--accent); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .menu-item i { width: 20px; text-align: center; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; overflow-x: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        
+        /* CARDS */
+        .card { background: var(--surface); border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 25px; margin-bottom: 25px; border: 1px solid var(--border); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-2px); }
+        
+        /* GRIDS */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        
+        /* BUTTONS */
+        .btn { padding: 10px 20px; background: var(--accent); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2); }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 6px; }
+        
+        /* TABLES */
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 5px; }
+        th { text-align: left; padding: 12px 16px; color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 16px; background: white; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        tr td:first-child { border-left: 1px solid var(--border); border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+        tr td:last-child { border-right: 1px solid var(--border); border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+        
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        
+        /* INPUTS */
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0 16px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 0.9rem; transition: border-color 0.2s; background: #f8fafc; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background: white; }
+
+        /* VIEW TOGGLING */
+        .section-view { display: none; animation: fadeIn 0.3s ease-in-out; } 
+        .section-view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* GAMIFICATION RANK */
+        .rank-circle { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; margin-right: 8px; }
+        .rank-1 { background: var(--gold); color: white; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3); }
+        .rank-2 { background: var(--silver); color: white; }
+        .rank-3 { background: var(--bronze); color: white; }
+        .rank-other { background: #f1f5f9; color: #64748b; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <a href="#" class="logo"><i class="fas fa-shield-alt"></i> <span>NSDC Admin</span></a>
+        
+        <div class="menu-label">Dashboard</div>
+        <div class="menu-item active" onclick="showSection('dashboard', this)"><i class="fas fa-home"></i> <span>Overview</span></div>
+        <div class="menu-item" onclick="showSection('students', this)"><i class="fas fa-users"></i> <span>Students</span></div>
+        <div class="menu-item" onclick="showSection('faculty', this)"><i class="fas fa-chalkboard-teacher"></i> <span>Faculty</span></div>
+        <div class="menu-item" onclick="showSection('attendance', this)"><i class="fas fa-camera"></i> <span>Face ID System</span></div>
+        <div class="menu-item" onclick="showSection('gamification', this)"><i class="fas fa-trophy"></i> <span>Gamification & Store</span></div>
+        <div class="menu-item" onclick="showSection('events', this)"><i class="fas fa-calendar-alt"></i> <span>Events</span></div>
+        
+        <div class="menu-item" onclick="showSection('placements', this)"><i class="fas fa-briefcase"></i> <span>Placements</span></div>
+        
+        <div class="menu-label">Academic & Finance</div>
+        <div class="menu-item" onclick="showSection('fees', this)"><i class="fas fa-coins"></i> <span>Fee Reports</span></div>
+        <div class="menu-item" onclick="showSection('academic', this)"><i class="fas fa-graduation-cap"></i> <span>Academics</span></div>
+        <div class="menu-item" onclick="showSection('docs', this)"><i class="fas fa-file-contract"></i> <span>Documents</span></div>
+        <div class="menu-item" onclick="showSection('support', this)"><i class="fas fa-headset"></i> <span>Grievances</span></div>
+
+        <div class="menu-label">Tools</div>
+        <a href="{{ url_for('watermark_tool') }}" class="menu-item"><i class="fas fa-fingerprint"></i> <span>Steganography</span></a>
+        
+        <div style="margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">
+            <a href="{{ url_for('logout') }}" class="menu-item" style="color: #ef4444;"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="header">
+            <div>
+                <h2 style="margin:0; font-size: 1.8rem;">Welcome, Admin 👋</h2>
+                <p style="margin:5px 0 0; color:var(--text-muted);">Overview of college performance and alerts.</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" style="background: var(--surface); color: var(--text-main); border: 1px solid var(--border);" onclick="document.getElementById('noticeModal').style.display='block'">
+                    <i class="fas fa-bullhorn" style="color: var(--accent);"></i> Post Notice
+                </button>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="section-view active">
+            <div class="grid-3">
+                <div class="card" style="position: relative;">
+                    <h4 style="margin-top: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Fee Collection</h4>
+                    <div style="height: 180px;"><canvas id="feeChart"></canvas></div>
+                </div>
+                <div class="card" style="position: relative;">
+                    <h4 style="margin-top: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Today's Attendance</h4>
+                    <div style="height: 180px;"><canvas id="attendanceChart"></canvas></div>
+                </div>
+                <div class="card" style="overflow: hidden;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h4 style="margin: 0; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase;">Leaderboard Top 3</h4>
+                        <i class="fas fa-crown" style="color: var(--gold);"></i>
+                    </div>
+                    <div style="max-height: 180px; overflow-y: auto;">
+                        <table style="margin-top: 0;">
+                            {% for s in students|sort(attribute='xp', reverse=True) %}
+                                {% if loop.index <= 3 %}
+                                <tr>
+                                    <td style="padding: 10px 0; border: none; background: transparent;">
+                                        <div style="display: flex; align-items: center;">
+                                            <span class="rank-circle rank-{{ loop.index }}">{{ loop.index }}</span>
+                                            <span style="font-weight: 600; font-size: 0.9rem;">{{ s['name'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td style="padding: 10px 0; border: none; background: transparent; text-align: right;">
+                                        <span style="font-weight: 700; color: var(--accent); font-size: 0.85rem;">{{ s['xp'] }} XP</span>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card" style="border-left: 5px solid var(--accent);">
+                    <h3 style="color: var(--accent); display: flex; align-items: center; gap: 10px; margin-top: 0;">
+                        <i class="fas fa-rocket"></i> Mass Broadcast System
+                    </h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">Send email alerts to all students (e.g., Holidays, Exam Schedules).</p>
+                    <form action="{{ url_for('broadcast_email') }}" method="POST">
+                        <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+                            <input type="text" name="subject" placeholder="Subject Line (e.g. Urgent Notice)" required>
+                            <textarea name="message" rows="3" placeholder="Type your message..." required></textarea>
+                        </div>
+                        <button class="btn" style="width: 100%; justify-content: center;"><i class="fas fa-paper-plane"></i> Send Broadcast</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-top: 0;"><i class="fas fa-clock" style="color: var(--warning);"></i> Pending Leaves</h3>
+                    {% if leaves %}
+                    <div style="max-height: 250px; overflow-y: auto;">
+                        {% for l in leaves %}
+                            {% if l['status'] == 'Pending' %}
+                            <div style="padding: 15px; border-bottom: 1px solid var(--border); background: #fffbeb; border-radius: 8px; margin-bottom: 10px;">
+                                <div style="font-weight: 700; color: var(--text-main);">{{ l['name'] }}</div>
+                                <div style="font-size: 0.85rem; color: var(--text-muted); margin: 5px 0;">{{ l['reason'] }}</div>
+                                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                                    <a href="{{ url_for('update_leave', id=l['id'], status='Approved') }}" class="btn btn-sm" style="background: var(--success);">Approve</a>
+                                    <a href="{{ url_for('update_leave', id=l['id'], status='Rejected') }}" class="btn btn-sm" style="background: var(--danger);">Reject</a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p style="color:var(--text-muted);">No pending requests.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="view-faculty" class="section-view">
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-top:0;"><i class="fas fa-chalkboard-teacher" style="color: var(--accent);"></i> Add New Faculty</h3>
+                    <form action="{{ url_for('add_teacher') }}" method="POST">
+                        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px;">
+                            <input type="text" name="id" placeholder="ID (e.g. T01)" required>
+                            <input type="text" name="name" placeholder="Full Name" required>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input type="text" name="subject" placeholder="Subject (e.g. Python)" required>
+                            <input type="password" name="password" placeholder="Password" required>
+                        </div>
+                        <input type="email" name="email" placeholder="Email Address">
+                        <button class="btn" style="width: 100%;">Create Teacher Account</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-top:0;">Faculty List</h3>
+                    {% if teachers %}
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table>
+                            <thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Actions</th></tr></thead>
+                            <tbody>
+                                {% for t in teachers %}
+                                <tr>
+                                    <td><span style="font-family: monospace;">{{ t['roll_number'] }}</span></td>
+                                    <td>{{ t['name'] }}</td>
+                                    <td><span class="status-badge" style="background: #e0e7ff; color: #4338ca;">{{ t['subject'] }}</span></td>
+                                    <td>
+                                        <button class="btn btn-sm" style="background: var(--warning); margin-right: 5px;" 
+                                                onclick="openEditModal('{{ t.roll_number }}', '{{ t.name }}', '{{ t.subject }}', '{{ t.email or '' }}')">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        
+                                        <a href="{{ url_for('remove_teacher', id=t['roll_number']) }}" 
+                                           class="btn btn-sm" style="background: var(--danger);" 
+                                           onclick="return confirm('Are you sure you want to fire this faculty member?');">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p style="color: var(--text-muted); text-align: center; padding: 20px;">No faculty added yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="view-students" class="section-view">
+            <!-- Parent Phone Configuration Card -->
+            <div class="card" style="border-left: 5px solid var(--success); margin-bottom: 25px;">
+                <h3 style="margin-top:0; color: var(--success);"><i class="fas fa-sms"></i> Update Parent WhatsApp/SMS Number</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 15px;">Configure real WhatsApp-enabled numbers to receive automated Twilio attendance and payment alerts.</p>
+                <form action="{{ url_for('update_parent_phone') }}" method="POST" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                    <select name="roll_number" required style="flex: 1; margin: 0; min-width: 185px;">
+                        <option value="" disabled selected>Select Student Roll No</option>
+                        {% for s in students %}
+                        <option value="{{ s['roll_number'] }}">{{ s['roll_number'] }} - {{ s['name'] }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="phone" placeholder="+919392701288" required style="flex: 1; margin: 0; min-width: 185px;">
+                    <button class="btn" style="background: var(--success); margin: 0;"><i class="fas fa-save"></i> Update Number</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3>Student Database</h3>
+                    <button class="btn" onclick="document.getElementById('addStudentModal').style.display='block'">
+                        <i class="fas fa-user-plus"></i> Add Student
+                    </button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead><tr><th>Roll No</th><th>Student</th><th>Branch/Year</th><th>Contact</th><th>Fee Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td><span style="font-family: monospace; font-weight: 600;">{{ s['roll_number'] }}</span></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:12px;">
+                                        <img src="{{ url_for('static', filename='profiles/'+(s['profile_pic'] or 'default.png')) }}" style="width:36px; height:36px; border-radius:50%; object-fit: cover;"> 
+                                        {{ s['name'] }}
+                                    </div>
+                                </td>
+                                <td><span class="status-badge" style="background: #f3f4f6; color: #374151;">{{ s['branch'] or 'N/A' }} - {{ s['year'] or 'N/A' }}</span></td>
+                                <td>{{ s['phone'] }}</td>
+                                <td>₹{{ s['current_fee'] }}</td>
+                                <td>
+                                    <a href="{{ url_for('capture_face', roll=s['roll_number']) }}" class="btn btn-sm" style="background:var(--secondary);" title="Setup Face ID"><i class="fas fa-camera"></i></a>
+                                    
+                                    <!-- FIXED YELLOW EDIT BUTTON -->
+                                    <button type="button" class="btn btn-sm" style="background: var(--warning); margin: 0 4px;" title="Edit Student" 
+                                            onclick="openEditStudentModal('{{ s['roll_number'] }}', '{{ s['name'] }}', '{{ s['email'] or '' }}', '{{ s['phone'] or '' }}', '{{ s['branch'] or 'BCA' }}', '{{ s['year'] or '1st Year' }}', '{{ s['current_fee'] or 30000 }}')">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+
+                                    <a href="{{ url_for('remove_student', roll=s['roll_number']) }}" class="btn btn-sm" style="background:var(--danger);" title="Delete Student" onclick="return confirm('Delete user?')"><i class="fas fa-trash"></i></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-attendance" class="section-view">
+            <div class="grid-2">
+                <div class="card" style="text-align: center; padding: 40px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white;">
+                    <i class="fas fa-robot" style="font-size: 3rem; margin-bottom: 20px; color: var(--accent);"></i>
+                    <h2>Face ID Control Center</h2>
+                    <p style="color: #94a3b8; max-width: 400px; margin: 0 auto 30px;">Train the recognition model on new student faces or launch the attendance scanner.</p>
+                    
+                    <div style="display: flex; justify-content: center; gap: 20px;">
+                        <a href="{{ url_for('train_model') }}" class="btn" style="background: #6366f1; padding: 15px 30px; font-size: 1rem;">
+                            <i class="fas fa-brain"></i> Train AI Model
+                        </a>
+                        <a href="{{ url_for('start_attendance') }}" class="btn" style="background: #10b981; padding: 15px 30px; font-size: 1rem;">
+                            <i class="fas fa-play"></i> Start Scanner
+                        </a>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Recent Logs</h3>
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table>
+                            <thead><tr><th>Time</th><th>Name</th><th>Status</th></tr></thead>
+                            <tbody>
+                                {% for log in attendance_records[:10] %}
+                                <tr>
+                                    <td style="font-size: 0.85rem;">{{ log['time'] }}</td>
+                                    <td>{{ log['name'] }}</td>
+                                    <td><span class="status-badge" style="background: #dcfce7; color: #166534;">Present</span></td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No logs today.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-events" class="section-view">
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-top:0;"><i class="fas fa-calendar-plus" style="color: var(--accent);"></i> Create New Event</h3>
+                    <form action="{{ url_for('create_event') }}" method="POST">
+                        <input type="text" name="title" placeholder="Event Title (e.g. Hackathon 2026)" required>
+                        <textarea name="description" placeholder="Event Description / Agenda..." rows="3" required></textarea>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div><label style="font-size:0.8rem; color:var(--text-muted);">Date</label><input type="date" name="date" required style="margin-top:0;"></div>
+                            <div><label style="font-size:0.8rem; color:var(--text-muted);">Time</label><input type="time" name="time" required style="margin-top:0;"></div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input type="text" name="venue" placeholder="Venue (e.g. Aud-1)" required>
+                            <input type="number" name="seats" placeholder="Seat Limit" required>
+                        </div>
+                        <button class="btn" style="width: 100%;">Create Event</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3 style="margin-top:0;">Active Events</h3>
+                    {% if events %}
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        {% for e in events %}
+                        <div style="padding: 15px; border-bottom: 1px solid var(--border); margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div><div style="font-weight: 700; color: var(--text-main);">{{ e['title'] }}</div><div style="font-size: 0.85rem; color: var(--text-muted);">{{ e['date'] }} at {{ e['time'] }}</div></div>
+                                <span class="status-badge" style="background: #dbeafe; color: #1e40af;">{{ e['available_seats'] }}/{{ e['total_seats'] }} Seats</span>
+                            </div>
+                            <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-size: 0.8rem; color: var(--text-muted);"><i class="fas fa-map-marker-alt"></i> {{ e['venue'] }}</div>
+                                <a href="{{ url_for('view_registrations', event_id=e['id']) }}" class="btn btn-sm" style="background: var(--secondary); text-decoration: none;">View Registrations</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="text-align: center; padding: 30px; color: var(--text-muted);"><i class="fas fa-calendar-times" style="font-size: 2rem; margin-bottom: 10px; color: #cbd5e1;"></i><p>No active events found.</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="view-placements" class="section-view">
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-top:0;"><i class="fas fa-building" style="color: var(--accent);"></i> Post New Job/Internship</h3>
+                    <form action="{{ url_for('add_job') }}" method="POST">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input type="text" name="company" placeholder="Company Name (e.g. TCS)" required>
+                            <input type="text" name="title" placeholder="Job Title (e.g. Jr. Developer)" required>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input type="text" name="package" placeholder="Package/Stipend (e.g. 4 LPA)" required>
+                            <div><label style="font-size:0.8rem; color:var(--text-muted);">Apply Deadline</label><input type="date" name="deadline" required style="margin-top:0;"></div>
+                        </div>
+                        <textarea name="description" placeholder="Job Description / Requirements..." rows="3" required></textarea>
+                        <button class="btn" style="width: 100%;">Post to Job Board</button>
+                    </form>
+                </div>
+                
+                <div class="card">
+                    <h3 style="margin-top:0;">Student Applications</h3>
+                    {% if job_apps %}
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        {% for app in job_apps %}
+                        <div style="padding: 15px; border-bottom: 1px solid var(--border); margin-bottom: 10px; background: #f8fafc; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div>
+                                    <div style="font-weight: 700; color: var(--accent);">{{ app['name'] }} <span style="color:var(--text-muted); font-size:0.8rem;">({{ app['branch'] }})</span></div>
+                                    <div style="font-size: 0.85rem; color: var(--text-main); margin-top: 5px;">Applied for: <strong>{{ app['company'] }}</strong> - {{ app['title'] }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">Applied on: {{ app['applied_at'] }}</div>
+                                </div>
+                                <span class="status-badge" style="background: #fef3c7; color: #b45309;">{{ app['status'] }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p style="text-align: center; color: var(--text-muted); padding: 20px;">No applications received yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="view-gamification" class="section-view">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><i class="fas fa-trophy" style="color: var(--gold);"></i> Global Leaderboard</h3>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table>
+                            <thead><tr><th>Rank</th><th>Student</th><th>Level</th><th>Total XP</th></tr></thead>
+                            <tbody>
+                                {% for s in students|sort(attribute='xp', reverse=True) %}
+                                <tr>
+                                    <td><span class="rank-circle {% if loop.index <= 3 %}rank-{{loop.index}}{% else %}rank-other{% endif %}">{{ loop.index }}</span></td>
+                                    <td><div style="font-weight: 600;">{{ s['name'] }}</div><div style="font-size: 0.75rem; color: var(--text-muted);">{{ s['roll_number'] }}</div></td>
+                                    <td>{{ s['level'] }}</td>
+                                    <td><span class="status-badge" style="background: #fef3c7; color: #b45309;">{{ s['xp'] }} XP</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-shopping-bag" style="color: var(--accent);"></i> Redemption Queue</h3>
+                    <div style="background: #fffbeb; padding: 15px; border-radius: 8px; border-left: 4px solid var(--warning); margin-bottom: 20px;"><small><strong>Note:</strong> Verify and honor these redemptions.</small></div>
+                    {% if redemptions %}
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table>
+                            <thead><tr><th>Student</th><th>Item Redeemed</th><th>Date</th></tr></thead>
+                            <tbody>
+                                {% for r in redemptions %}
+                                <tr><td><span style="font-weight: 600;">{{ r['roll_number'] }}</span></td><td><div style="color: var(--accent); font-weight: 600;">{{ r['item_name'] }}</div><div style="font-size: 0.75rem; color: var(--text-muted);">Cost: {{ r['cost'] }} XP</div></td><td>{{ r['date_redeemed'] }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);"><i class="fas fa-receipt" style="font-size: 2rem; margin-bottom: 10px; color: #cbd5e1;"></i><p>No items redeemed yet.</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="view-fees" class="section-view">
+            <div class="card">
+                <h3>Financial Status</h3>
+                <table>
+                    <thead><tr><th>Roll No</th><th>Student</th><th>Committed</th><th>Paid</th><th>Due</th></tr></thead>
+                    <tbody>
+                        {% for f in fee_report %}
+                        <tr>
+                            <td>{{ f['roll_number'] }}</td>
+                            <td>{{ f['name'] }}</td>
+                            <td>₹{{ f['total_committed'] }}</td>
+                            <td style="color: var(--success); font-weight: 700;">₹{{ f['total_paid'] }}</td>
+                            <td style="color: var(--danger); font-weight: 700;">₹{{ f['total_committed'] - f['total_paid'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="view-academic" class="section-view">
+            <div class="grid-3">
+                <div class="card">
+                    <h3><i class="fas fa-upload"></i> Upload Marks</h3>
+                    <form action="{{ url_for('add_mark') }}" method="POST">
+                        <input type="text" name="roll" placeholder="Roll No" required>
+                        <select name="semester"><option>Sem 1</option><option>Sem 2</option><option>Sem 3</option><option>Sem 4</option></select>
+                        <input type="text" name="subject" placeholder="Subject" required>
+                        <input type="number" name="score" placeholder="Score" required>
+                        <button class="btn" style="width: 100%;">Save</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-file-pdf"></i> Share Notes</h3>
+                    <form action="{{ url_for('upload_note') }}" method="POST" enctype="multipart/form-data">
+                        <input type="text" name="title" placeholder="Title" required>
+                        <input type="file" name="file" required>
+                        <button class="btn" style="width: 100%; background: #8b5cf6;">Upload</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-question"></i> Add Quiz</h3>
+                    <form action="{{ url_for('add_quiz_question') }}" method="POST">
+                        <textarea name="question" placeholder="Question" rows="2" required></textarea>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;">
+                            <input type="text" name="option_a" placeholder="A" required>
+                            <input type="text" name="option_b" placeholder="B" required>
+                            <input type="text" name="option_c" placeholder="C" required>
+                        </div>
+                        <select name="correct_option"><option value="A">Ans: A</option><option value="B">Ans: B</option><option value="C">Ans: C</option></select>
+                        <button class="btn" style="width: 100%; background: var(--gold);">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-docs" class="section-view">
+            <div class="card">
+                <h3>Verification Queue</h3>
+                {% if pending_docs %}
+                <table>
+                    <thead><tr><th>Student</th><th>Doc Type</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody>
+                    {% for d in pending_docs %}
+                    <tr>
+                        <td>{{ d['name'] }}</td>
+                        <td>{{ d['doc_type'] }}</td>
+                        <td>{{ d['upload_date'] }}</td>
+                        <td>
+                            <a href="{{ url_for('view_document', filename=d['filename']) }}" target="_blank" style="color: var(--accent); margin-right: 10px;">View</a>
+                            <a href="{{ url_for('verify_document', id=d['id'], action='approve') }}" class="btn btn-sm" style="background:var(--success);">✓</a> 
+                            <a href="{{ url_for('verify_document', id=d['id'], action='reject') }}" class="btn btn-sm" style="background:var(--danger);">✗</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="text-align: center; padding: 20px; color: var(--text-muted);">No documents pending.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="view-support" class="section-view">
+            <div class="card">
+                <h3>Grievance Inbox</h3>
+                {% if grievances %}
+                <table>
+                    <thead><tr><th>Date</th><th>From</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                    {% for g in grievances %}
+                    <tr>
+                        <td>{{ g['date_posted'] }}</td>
+                        <td>{% if g['is_anonymous'] %}<em>Anonymous</em>{% else %}{{ g['name'] }}{% endif %}</td>
+                        <td>{{ g['message'] }}</td>
+                        <td><span class="status-badge" style="background:{% if g['status']=='Open' %}#fee2e2{% else %}#dcfce7{% endif %};">{{ g['status'] }}</span></td>
+                        <td>{% if g['status'] == 'Open' %}<a href="{{ url_for('resolve_grievance', id=g['id']) }}" class="btn btn-sm">Resolve</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color:var(--text-muted);">No grievances.</p>
+                {% endif %}
+            </div>
+        </div>
+
+    </main>
+
+    <div id="addStudentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index: 1000;">
+        <div class="card" style="width:400px; margin: 80px auto; padding:30px; animation: fadeIn 0.3s;">
+            <h3 style="margin-top:0;">Add New Student</h3>
+            <form action="{{ url_for('add_student') }}" method="POST" enctype="multipart/form-data">
+                <input type="text" name="roll" placeholder="Roll Number (e.g., 101)" required>
+                <input type="text" name="name" placeholder="Full Name" required>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <select name="branch" required>
+                        <option value="" disabled selected>Select Branch</option>
+                        <option value="BCA">BCA</option>
+                        <option value="B.Sc">B.Sc</option>
+                        <option value="B.Com">B.Com</option>
+                        <option value="BBA">BBA</option>
+                    </select>
+                    <select name="year" required>
+                        <option value="" disabled selected>Select Year</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                    </select>
+                </div>
+
+                <input type="password" name="password" placeholder="Login Password" required>
+                <input type="number" name="fee_amount" placeholder="Semester Fee (₹)" value="30000" required>
+                <label style="font-size: 0.8rem; color: var(--text-muted);">Profile Picture</label>
+                <input type="file" name="profile_pic">
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="btn" style="background: #94a3b8;" onclick="this.closest('#addStudentModal').style.display='none'">Cancel</button>
+                    <button class="btn">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- STUDENT EDIT MODAL -->
+    <div id="editStudentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index: 1000;">
+        <div class="card" style="width:400px; margin: 60px auto; padding:30px; animation: fadeIn 0.3s;">
+            <h3 style="margin-top:0;">Edit Student Details</h3>
+            <form id="editStudentForm" method="POST">
+                <label style="font-size:0.8rem; color:var(--text-muted);">Full Name</label>
+                <input type="text" name="name" id="edit_student_name" required>
+                
+                <label style="font-size:0.8rem; color:var(--text-muted);">Email Address</label>
+                <input type="email" name="email" id="edit_student_email">
+
+                <label style="font-size:0.8rem; color:var(--text-muted);">Phone Number</label>
+                <input type="text" name="phone" id="edit_student_phone">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label style="font-size:0.8rem; color:var(--text-muted);">Branch</label>
+                        <select name="branch" id="edit_student_branch" required>
+                            <option value="BCA">BCA</option>
+                            <option value="B.Sc">B.Sc</option>
+                            <option value="B.Com">B.Com</option>
+                            <option value="BBA">BBA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; color:var(--text-muted);">Year</label>
+                        <select name="year" id="edit_student_year" required>
+                            <option value="1st Year">1st Year</option>
+                            <option value="2nd Year">2nd Year</option>
+                            <option value="3rd Year">3rd Year</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label style="font-size:0.8rem; color:var(--text-muted);">Semester Fee (₹)</label>
+                <input type="number" name="fee_amount" id="edit_student_fee" required>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:15px;">
+                    <button type="button" class="btn" style="background: #94a3b8;" onclick="document.getElementById('editStudentModal').style.display='none'">Cancel</button>
+                    <button class="btn" style="background: var(--warning);">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="noticeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index: 1000;">
+        <div class="card" style="width:400px; margin: 100px auto; animation: fadeIn 0.3s;">
+            <h3 style="margin-top:0;">Post Notice</h3>
+            <form action="{{ url_for('post_notice') }}" method="POST">
+                <input type="text" name="title" placeholder="Title" required>
+                <textarea name="message" rows="4" placeholder="Content..." required></textarea>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn" style="background: #94a3b8;" onclick="this.closest('#noticeModal').style.display='none'">Cancel</button>
+                    <button class="btn">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="editTeacherModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index: 1000;">
+        <div class="card" style="width:400px; margin: 80px auto; padding:30px; animation: fadeIn 0.3s;">
+            <h3 style="margin-top:0;">Edit Faculty Details</h3>
+            <form action="{{ url_for('edit_teacher') }}" method="POST">
+                <input type="hidden" name="id" id="edit_id">
+                <label style="font-size:0.8rem; color:var(--text-muted);">Name</label>
+                <input type="text" name="name" id="edit_name" required>
+                <label style="font-size:0.8rem; color:var(--text-muted);">Subject</label>
+                <input type="text" name="subject" id="edit_subject" required>
+                <label style="font-size:0.8rem; color:var(--text-muted);">Email</label>
+                <input type="email" name="email" id="edit_email">
+                <label style="font-size:0.8rem; color:var(--text-muted);">New Password (leave blank to keep current)</label>
+                <input type="password" name="password" placeholder="********">
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:10px;">
+                    <button type="button" class="btn" style="background: #94a3b8;" onclick="document.getElementById('editTeacherModal').style.display='none'">Cancel</button>
+                    <button class="btn" style="background: var(--warning);">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showSection(id, btn) {
+            document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + id).classList.add('active');
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // EDIT FACULTY FUNCTION
+        function openEditModal(id, name, subject, email) {
+            document.getElementById('edit_id').value = id;
+            document.getElementById('edit_name').value = name;
+            document.getElementById('edit_subject').value = subject;
+            document.getElementById('edit_email').value = email;
+            document.getElementById('editTeacherModal').style.display = 'block';
+        }
+
+        // EDIT STUDENT FUNCTION
+        function openEditStudentModal(roll, name, email, phone, branch, year, fee) {
+            document.getElementById('editStudentForm').action = "/edit_student/" + roll;
+            document.getElementById('edit_student_name').value = name;
+            document.getElementById('edit_student_email').value = email;
+            document.getElementById('edit_student_phone').value = phone;
+            document.getElementById('edit_student_branch').value = branch;
+            document.getElementById('edit_student_year').value = year;
+            document.getElementById('edit_student_fee').value = fee;
+            document.getElementById('editStudentModal').style.display = 'block';
+        }
+
+        // CHART CONFIGURATION
+        const statsFees = {{ stats_fees | tojson }} || [0, 0];
+        const statsAttendance = {{ stats_attendance | tojson }} || [0, 0];
+        
+        new Chart(document.getElementById('feeChart'), {
+            type: 'doughnut',
+            data: { labels: ['Paid', 'Pending'], datasets: [{ data: statsFees, backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('attendanceChart'), {
+            type: 'pie',
+            data: { labels: ['Present', 'Absent'], datasets: [{ data: statsAttendance, backgroundColor: ['#4f46e5', '#cbd5e1'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // Flash Messages
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            Swal.fire({ toast: true, position: 'top-end', icon: '{{ category if category != "message" else "info" }}', title: "{{ message }}", showConfirmButton: false, timer: 3000, timerProgressBar: true });
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </script>
+</body>
+</html>

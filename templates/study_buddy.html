@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>AI Study Buddy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #e0f2fe; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: white; padding: 40px; border-radius: 20px; width: 600px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .upload-area { border: 2px dashed #3b82f6; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 20px; cursor: pointer; }
+        .btn { background: #2563eb; color: white; padding: 12px 25px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; }
+        .summary-box { background: #f0f9ff; padding: 20px; border-radius: 10px; border-left: 5px solid #2563eb; line-height: 1.6; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2 style="color: #1e3a8a; margin-top: 0;">🤖 AI Study Buddy</h2>
+        <p style="color: #64748b;">Upload your PDF notes (e.g., Chapter 1). The AI will read it and generate a quick summary for exam revision.</p>
+        
+        <form method="POST" enctype="multipart/form-data">
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <p>📄 Click to Upload PDF</p>
+                <input type="file" name="doc" id="fileInput" accept=".pdf" required style="display:none;">
+            </div>
+            <button class="btn">✨ Generate Summary</button>
+        </form>
+
+        {% if summary %}
+        <div class="summary-box">
+            <h4 style="margin-top: 0;">📝 AI Summary:</h4>
+            {{ summary }}
+        </div>
+        {% endif %}
+        
+        <br>
+        <a href="/student" style="color: #64748b; text-decoration: none;">← Back to Dashboard</a>
+    </div>
+
+</body>
+</html>
