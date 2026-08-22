@@ -143,47 +143,53 @@ export default function AdminTeachers() {
         )}
       </div>
 
-      {/* Add Faculty Modal */}
+      {/* Add Teacher Modal */}
       {showAddModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowAddModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Register New Faculty Member</h3>
               <button className="modal-close" onClick={() => setShowAddModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={handleAddTeacher}>
-              <div className="form-group">
-                <label>Faculty ID / Employee Code</label>
-                <input type="text" className="form-control" value={id} onChange={(e) => setId(e.target.value)} placeholder="Ex: T101" required />
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Faculty ID (Unique)</label>
+                  <input type="text" className="form-control" value={id} onChange={(e) => setId(e.target.value)} placeholder="Ex: T105" required />
+                </div>
+                <div className="form-group">
+                  <label>Full Name</label>
+                  <input type="text" className="form-control" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Prof. Ananya Roy" required />
+                </div>
               </div>
+
               <div className="form-group">
-                <label>Full Faculty Name</label>
-                <input type="text" className="form-control" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Dr. Ramesh Kumar" required />
+                <label>Assigned Department Subject</label>
+                <input type="text" className="form-control" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Ex: Machine Learning" required />
               </div>
-              <div className="form-group">
-                <label>Teaching Subject / Department</label>
-                <input type="text" className="form-control" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Ex: Python Programming" required />
-              </div>
-              <div className="form-group">
-                <label>Official Email</label>
-                <input type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="faculty@college.edu" required />
-              </div>
-              <div className="form-group">
-                <label>Login Password</label>
-                <input type="password" className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} required />
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Email Address</label>
+                  <input type="email" className="form-control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="faculty@college.edu" />
+                </div>
+                <div className="form-group">
+                  <label>Initial Login Password</label>
+                  <input type="password" className="form-control" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                </div>
               </div>
 
               <button type="submit" className="btn btn-primary btn-block btn-lg mt-2">
-                Save Faculty Details
+                Save & Register Faculty
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Edit Faculty Modal */}
+      {/* Edit Teacher Modal */}
       {showEditModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowEditModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Edit Faculty: {selectedTeacher?.roll_number}</h3>

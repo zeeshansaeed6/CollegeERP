@@ -117,7 +117,7 @@ export default function AdminEvents() {
 
       {/* Add Event Modal */}
       {showAddModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowAddModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Create New Campus Event</h3>
@@ -163,7 +163,7 @@ export default function AdminEvents() {
 
       {/* Registrations Modal */}
       {showRegModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowRegModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Registered Students: {selectedEventTitle}</h3>

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { Upload, BookOpen, Trash2, FileText } from 'lucide-react';
+import { Upload, BookOpen, Trash2, FileText, Plus, X, FolderCheck } from 'lucide-react';
 
 export default function TeacherNotes() {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showUploadModal, setShowUploadModal] = useState(false);
   const [title, setTitle] = useState('');
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -43,6 +44,7 @@ export default function TeacherNotes() {
       toast.success('Study note uploaded and made available to students!');
       setTitle('');
       setFile(null);
+      setShowUploadModal(false);
       fetchNotes();
     } catch {
       toast.error('Failed to upload note');
@@ -57,74 +59,90 @@ export default function TeacherNotes() {
 
   return (
     <div className="animate-fade-in">
-      <div className="page-header">
+      <div className="page-header" style={{ marginBottom: 24 }}>
         <div>
           <h2>Course Study Materials & Notes</h2>
-          <p>Upload lecture summaries, syllabus PDFs, and practice questions for your enrolled students</p>
+          <p>Upload lecture summaries, syllabus PDFs, and practice materials for your students</p>
         </div>
+        <button className="btn btn-primary" onClick={() => setShowUploadModal(true)}>
+          <Plus size={16} /> Upload Study Material
+        </button>
       </div>
 
-      <div className="grid-2-1">
-        {/* Notes Upload Form */}
-        <div className="card">
-          <div className="card-header">
-            <h3><Upload size={18} className="text-primary" /> Upload New Material</h3>
-          </div>
-          <form onSubmit={handleUpload}>
-            <div className="form-group">
-              <label>Material Title / Chapter Name</label>
-              <input 
-                type="text" 
-                className="form-control" 
-                placeholder="Ex: Unit 3: Neural Networks & Deep Learning"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required 
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Select Document (PDF / DOCX / PPTX)</label>
-              <input 
-                type="file" 
-                className="form-control"
-                onChange={(e) => setFile(e.target.files[0])}
-                required 
-              />
-            </div>
-
-            <button type="submit" className="btn btn-primary btn-block" disabled={uploading}>
-              {uploading ? 'Uploading Material...' : '📁 Publish to Student Portal'}
-            </button>
-          </form>
+      {/* Uploaded Materials Grid / List */}
+      <div className="card">
+        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3><BookOpen size={18} className="text-primary" style={{ display: 'inline', marginRight: 8 }} /> Uploaded Material Repository</h3>
+          <span className="badge badge-success">{notes.length} Files Published</span>
         </div>
-
-        {/* Existing Notes List */}
-        <div className="card">
-          <div className="card-header">
-            <h3><BookOpen size={18} className="text-success" /> Uploaded Repository</h3>
-          </div>
-          {notes.length > 0 ? (
-            <div style={{ maxHeight: 320, overflowY: 'auto' }}>
-              {notes.map((n) => (
-                <div key={n.id} style={{ background: 'var(--bg-input)', padding: 12, borderRadius: 'var(--radius-sm)', marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <FileText size={18} color="var(--primary)" />
-                    <div>
-                      <strong style={{ fontSize: '0.88rem' }}>{n.title}</strong>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>{n.uploaded_date}</div>
-                    </div>
+        {notes.length > 0 ? (
+          <div className="grid-auto" style={{ gap: 16 }}>
+            {notes.map((n) => (
+              <div key={n.id} className="card" style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'rgba(99, 102, 241, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <FileText size={22} color="var(--primary)" />
+                  </div>
+                  <div>
+                    <h4 style={{ fontSize: '1rem', margin: '0 0 4px 0' }}>{n.title}</h4>
+                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>Uploaded: {n.uploaded_date}</span>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <p>No materials uploaded yet.</p>
-            </div>
-          )}
-        </div>
+                <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="badge badge-primary">Active for Students</span>
+                  <a href={`/static/uploads/${n.filename}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                    View File
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <p>No study materials uploaded yet. Click "+ Upload Study Material" above to publish notes!</p>
+          </div>
+        )}
       </div>
+
+      {/* Upload Material Popup Modal */}
+      {showUploadModal && (
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowUploadModal(false); }}>
+          <div className="modal-content animate-scale-in">
+            <div className="modal-header">
+              <h3><Upload size={20} className="text-primary" style={{ display: 'inline', marginRight: 8 }} /> Upload Course Study Material</h3>
+              <button className="modal-close" onClick={() => setShowUploadModal(false)}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleUpload}>
+              <div className="form-group">
+                <label>Material Title / Chapter Name</label>
+                <input 
+                  type="text" 
+                  className="form-control" 
+                  placeholder="Ex: Unit 3: Neural Networks & Deep Learning"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required 
+                  autoFocus
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Select Document File (PDF / PPT / DOCX)</label>
+                <input 
+                  type="file" 
+                  className="form-control"
+                  onChange={(e) => setFile(e.target.files[0])}
+                  required 
+                />
+              </div>
+
+              <button type="submit" className="btn btn-primary btn-block btn-lg mt-2" disabled={uploading}>
+                {uploading ? 'Uploading & Publishing...' : '📁 Publish to Student Portal'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

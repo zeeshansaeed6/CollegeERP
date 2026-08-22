@@ -188,7 +188,7 @@ export default function Timetable() {
 
       {/* Add Schedule Modal */}
       {showAddModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowAddModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Add Class Timetable Period</h3>

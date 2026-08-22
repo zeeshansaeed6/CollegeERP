@@ -23,6 +23,10 @@
 [API Reference](#-api-endpoints-overview) •
 [Contributing](#-contributing)
 
+<br><br>
+
+<img src="./assets/showcase_banner.jpg" alt="CollegeERP Showcase" width="100%" />
+
 </div>
 
 ---

@@ -197,9 +197,9 @@ export default function Fees() {
 
       {/* Payment Gateway Modal */}
       {showModal && (
-        <div className="modal-backdrop">
-          <div className="modal-content animate-scale-in" style={{ maxWidth: 460, padding: 0, overflow: 'hidden' }}>
-            <div style={{ background: '#0f172a', color: 'white', padding: '24px 28px', position: 'relative' }}>
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}>
+          <div className="modal-content animate-scale-in" style={{ maxWidth: 480, padding: 0, overflow: 'hidden' }}>
+            <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)', color: 'white', padding: '24px 28px', position: 'relative' }}>
               <button 
                 onClick={() => setShowModal(false)}
                 style={{ position: 'absolute', top: 20, right: 20, background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}

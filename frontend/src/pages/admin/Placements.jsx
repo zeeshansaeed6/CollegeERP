@@ -169,12 +169,12 @@ export default function AdminPlacements() {
         </div>
       </div>
 
-      {/* Add Job Modal */}
+      {/* Post Job Modal */}
       {showAddModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowAddModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
-              <h3>Post Placement Hiring Drive</h3>
+              <h3>Post New Campus Placement Drive</h3>
               <button className="modal-close" onClick={() => setShowAddModal(false)}><X size={18} /></button>
             </div>
             <form onSubmit={handlePostJob}>

@@ -200,7 +200,7 @@ export default function AdminStudents() {
 
       {/* Add Student Modal */}
       {showAddModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowAddModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Enroll New Student</h3>
@@ -264,7 +264,7 @@ export default function AdminStudents() {
 
       {/* Edit Student Modal */}
       {showEditModal && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowEditModal(false); }}>
           <div className="modal-content animate-scale-in">
             <div className="modal-header">
               <h3>Edit Student: {selectedStudent?.roll_number}</h3>
