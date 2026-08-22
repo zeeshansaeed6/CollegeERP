@@ -1,4 +1,4 @@
-# 🎓 CollegeERP — Next-Gen AI-Powered Campus Management & ERP System
+# 🎓 CollegeERP — Next-Gen Campus Management & ERP System
 
 <div align="center">
 
